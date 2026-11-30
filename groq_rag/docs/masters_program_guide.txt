@@ -1,0 +1,20 @@
+MASTER'S PROGRAM IN DATA SCIENCE - STUDENT GUIDE
+This guide applies only to students enrolled in the two-year Master's program, not to engineering students.
+
+Master's thesis internship
+Master's students complete a research internship of six months in the second year, usually in a laboratory. It leads to a master's thesis defended in September.
+
+Language requirements for mobility
+Master's students who want a mobility period abroad must hold a C1 certificate in English, because partner master's programs are taught in English.
+
+Tuition for master's students
+Master's tuition is paid in two installments, due on 1 October and 1 March.
+
+Computing resources
+Because of their research workload, master's students can use up to four GPUs at a time on the Atlas cluster, and jobs can run for up to 72 hours. Access is granted automatically at enrollment.
+
+Attendance
+Seminars are mandatory for master's students. Absences are reported to the program director.
+
+Clubs and events
+Master's students are welcome in all faculty clubs and may take part in the HackFDS hackathon as mentors.

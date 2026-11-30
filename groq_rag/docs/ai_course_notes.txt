@@ -1,0 +1,16 @@
+INTRODUCTION TO ARTIFICIAL INTELLIGENCE - COURSE NOTES
+
+Chapter 1 - Machine learning
+Machine learning allows a system to learn patterns from data in order to make predictions or decisions, instead of following rules written by hand. In supervised learning the data comes with labels; in unsupervised learning the system looks for structure in unlabeled data.
+
+Chapter 2 - Neural networks
+A neural network is made of layers of artificial neurons. Each neuron computes a weighted sum of its inputs followed by a non-linear activation function. The parameters are adjusted during training with gradient descent in order to reduce a loss function.
+
+Chapter 3 - Language models
+A language model learns statistical patterns in sequences of text and predicts the next token. Large language models (LLMs) are based on the transformer architecture and its attention mechanism. They can write text, summarize documents and answer questions, but they can also produce confident answers that are false, which is called hallucination.
+
+Chapter 4 - Embeddings
+An embedding is a vector of numbers that represents the meaning of a piece of text. Texts with similar meanings are mapped to vectors that are close to each other, which is usually measured with cosine similarity. Embedding models are trained with contrastive learning on pairs of similar and dissimilar texts.
+
+Chapter 5 - Retrieval-Augmented Generation
+Retrieval-Augmented Generation (RAG) combines an information retrieval step with a generative model. Relevant passages are retrieved from a knowledge base and given to the model as context before it generates its answer. RAG reduces hallucinations when the retrieved context is relevant, but it does not eliminate them.

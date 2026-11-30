@@ -1,0 +1,71 @@
+name: Build and publish the workshop site
+
+# Runs on every push to main, and on demand from the Actions tab.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install the site builder
+        run: pip install markdown nbconvert nbclient ipykernel
+
+      # The notebooks run top to bottom on a CPU runner so the site shows real outputs.
+      # Cells that need Gemini use the GEMINI_API_KEY repository secret; without it they
+      # print an error and everything else (chunking, retrieval, metrics) still runs.
+      - name: Run the notebooks
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          mkdir -p _executed
+          for nb in notebooks/*.ipynb; do
+            echo "::group::$nb"
+            jupyter nbconvert --to notebook --execute --allow-errors \
+              --ExecutePreprocessor.timeout=1200 --output-dir _executed "$nb" \
+              || echo "::warning::$nb did not finish; the site shows it without outputs"
+            echo "::endgroup::"
+          done
+
+      - name: Score groq_rag at three chunk sizes
+        run: |
+          mkdir -p _executed
+          cd groq_rag
+          for c in 40 80 200; do python evaluate.py --chunk $c --overlap 10 --why "automatic run"; echo; done > ../_executed/groq_eval.txt
+          rm -f runs.csv
+
+      - name: Build the site
+        run: python scripts/build_site.py
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

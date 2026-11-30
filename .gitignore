@@ -1,0 +1,7 @@
+_site/
+_executed/
+.ipynb_checkpoints/
+__pycache__/
+.env
+*.key
+.omc/

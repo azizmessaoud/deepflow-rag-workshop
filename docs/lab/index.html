@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepFlow RAG Practice Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0B183B;--navy2:#122450;--blue:#2B6BE6;--blue-d:#05378E;--blue-l:#7FA8F5;
+--orange:#FF9F40;--ink:#EAF0FB;--muted:#93A4CC;--dim:#5E7098;--line:#1E3063;
+--good:#3FD39A;--bad:#FF6B6B;--mono:'JetBrains Mono',ui-monospace,monospace;--head:'Space Grotesk',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--navy);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.55}
+.wrap{max-width:1150px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:var(--head);line-height:1.18;margin:0}
+h1{font-size:clamp(27px,4vw,42px);font-weight:700;letter-spacing:-.8px}
+h2{font-size:clamp(20px,2.6vw,27px);font-weight:700;letter-spacing:-.4px}
+h3{font-size:16px;font-weight:700}
+p{margin:0 0 13px}
+.mono{font-family:var(--mono)}.muted{color:var(--muted)}.dim{color:var(--dim)}
+.sm{font-size:13.5px}.xs{font-size:12px}
+a{color:var(--blue-l)}
+
+header{background:linear-gradient(140deg,#05378E 0%,#0B183B 70%);border-bottom:1px solid var(--line);padding:30px 0 26px}
+.kick{font-family:var(--mono);font-size:12px;letter-spacing:2.2px;color:var(--orange);font-weight:600;margin-bottom:10px}
+.hrow{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.who{font-size:15px;color:#C8D6F2;margin-top:8px}
+.me{text-align:right;font-size:13px}
+.me .nm{font-family:var(--head);font-weight:700;font-size:17px}
+.scorepill{display:inline-flex;align-items:baseline;gap:7px;background:rgba(255,159,64,.16);border:1px solid var(--orange);
+  border-radius:22px;padding:5px 15px;margin-top:7px}
+.scorepill b{font-family:var(--head);font-size:21px;color:var(--orange)}
+
+section{padding:34px 0;border-bottom:1px solid var(--line)}
+.card{background:var(--navy2);border:1px solid var(--line);border-radius:13px;padding:17px}
+.stack{display:flex;flex-direction:column;gap:13px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.sec-head{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin-bottom:6px}
+.num{font-family:var(--mono);font-size:12.5px;color:var(--orange);font-weight:600;letter-spacing:1px}
+.chip{font-family:var(--mono);font-size:11px;background:rgba(255,255,255,.07);border:1px solid var(--line);
+  padding:3px 10px;border-radius:14px;color:#C8D6F2}
+.chip.done{background:rgba(63,211,154,.16);border-color:var(--good);color:var(--good)}
+.chip.lock{background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.4);color:var(--bad)}
+.sub{color:var(--muted);max-width:78ch;margin:8px 0 18px}
+
+button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:9px 16px;
+  font-family:var(--head);font-weight:500;font-size:14px;cursor:pointer}
+button:hover{background:#3C7AF0}button:disabled{opacity:.45;cursor:not-allowed}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+button.ghost[aria-pressed=true]{background:var(--orange);color:#0B183B;border-color:var(--orange);font-weight:700}
+button.sm{padding:6px 11px;font-size:13px}
+button.danger{background:transparent;border:1px solid rgba(255,107,107,.5);color:var(--bad)}
+input,select,textarea{background:#0A1733;color:var(--ink);border:1px solid var(--line);border-radius:8px;
+  padding:9px 11px;font-family:inherit;font-size:14px;width:100%}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--orange);outline-offset:1px}
+label.fl{display:block;font-family:var(--mono);font-size:11px;letter-spacing:1.1px;color:var(--muted);
+  text-transform:uppercase;margin-bottom:5px}
+input[type=range]{accent-color:var(--orange);padding:0}
+
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:9px;margin-top:12px}
+.opt{text-align:left;background:#0A1733;border:1px solid var(--line);border-radius:10px;padding:11px 13px;
+  cursor:pointer;color:inherit;font:inherit;width:100%}
+.opt:hover{border-color:var(--blue)}
+.opt b{display:block;font-family:var(--head);font-size:14.5px}
+.opt span{font-size:11.5px;color:var(--muted)}
+.opt[aria-pressed=true]{border-color:var(--orange);background:#19264D}
+.opt.right{border-color:var(--good);background:rgba(63,211,154,.1)}
+.opt.wrong{border-color:var(--bad);background:rgba(255,107,107,.1)}
+.opt:disabled{cursor:default}
+
+.ctx{background:#0A1733;border-left:3px solid var(--blue);border-radius:0 8px 8px 0;padding:9px 13px;margin-bottom:7px}
+.ctx .s{font-family:var(--mono);font-size:10.5px;color:var(--orange)}
+.ctx .t{font-size:12.5px;color:#C8D6F2;margin-top:3px}
+.ans{background:#060E22;border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin:11px 0;
+  font-family:var(--mono);font-size:13px;color:#C8D6F2}
+.fb{border-radius:9px;padding:11px 14px;margin-top:11px;font-size:13.5px}
+.fb.ok{background:rgba(63,211,154,.11);border:1px solid rgba(63,211,154,.4)}
+.fb.no{background:rgba(255,107,107,.11);border:1px solid rgba(255,107,107,.4)}
+.fb b{font-family:var(--head)}
+
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-family:var(--mono);font-size:10.5px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;font-weight:500}
+td.n,th.n{font-family:var(--mono);text-align:right}
+tbody tr.me{background:rgba(255,159,64,.1)}
+.rank{font-family:var(--head);font-weight:700;color:var(--orange)}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:9px}
+.stat{background:#0A1733;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat .k{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+.stat .v{font-family:var(--head);font-size:23px;font-weight:700;margin-top:2px}
+.stat .v.orange{color:var(--orange)}.stat .v.good{color:var(--good)}.stat .v.bad{color:var(--bad)}.stat .v.blue{color:var(--blue-l)}
+.note{border-left:3px solid var(--orange);padding:3px 0 3px 14px;margin:15px 0;color:#C8D6F2;font-size:14px}
+.note b{color:var(--orange)}
+.banner{border-radius:11px;padding:13px 16px;margin-bottom:18px;font-size:14px}
+.banner.warn{background:rgba(255,159,64,.11);border:1px solid rgba(255,159,64,.45)}
+.banner.err{background:rgba(255,107,107,.11);border:1px solid rgba(255,107,107,.45)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+.hide{display:none!important}
+.runrow{display:grid;grid-template-columns:1fr auto auto auto auto;gap:9px;align-items:center;
+  background:#0A1733;border:1px solid var(--line);border-radius:8px;padding:7px 11px;margin-bottom:5px;font-size:12.5px}
+.runrow.over{border-color:rgba(255,107,107,.5)}
+.runrow .why{color:var(--muted);font-size:11.5px}
+footer{padding:28px 0 46px;color:var(--dim);font-size:12.5px}
+.loading{text-align:center;padding:48px;color:var(--muted);font-family:var(--mono);font-size:13px}
+
+nav.tabs{position:sticky;top:0;z-index:20;background:rgba(11,24,59,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav.tabs a{font-family:var(--head);font-size:14.5px;color:var(--muted);text-decoration:none;padding:7px 13px;border-radius:8px;white-space:nowrap}
+nav.tabs a:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+nav.tabs a[aria-current=page]{color:#0B183B;background:var(--orange);font-weight:700}
+nav.tabs a.host{margin-left:auto;border:1px dashed var(--orange);color:var(--orange)}
+nav.tabs a.host[aria-current=page]{color:#0B183B}
+.page[hidden]{display:none}
+.nowbar{background:rgba(255,159,64,.12);border-bottom:1px solid rgba(255,159,64,.45)}
+.nowbar .wrap{display:flex;align-items:center;gap:14px;padding-top:10px;padding-bottom:10px;flex-wrap:wrap;font-size:14px}
+.nowbar b{font-family:var(--head);color:var(--orange)}
+.clock{margin-left:auto;font-family:var(--mono);font-weight:600;font-size:18px;background:#0B183B;border:1px solid var(--orange);color:var(--orange);border-radius:9px;padding:4px 12px}
+.clock.low{background:var(--orange);color:#0B183B}
+.clock.zero{background:var(--bad);border-color:var(--bad);color:#fff}
+.plan{width:100%}
+.plan td{vertical-align:top}
+.plan tr.now td{background:rgba(255,159,64,.1)}
+.plan tr.now td:first-child{box-shadow:inset 3px 0 0 var(--orange)}
+.plan .t{font-family:var(--mono);color:var(--orange);white-space:nowrap}
+.pagechip{font-family:var(--mono);font-size:11px;color:var(--blue-l);border:1px solid var(--line);border-radius:12px;padding:1px 8px;white-space:nowrap}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 14px;font-size:14px}
+.kv .k{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;padding-top:3px}
+.kv a{word-break:break-all}
+pre.ascii{background:#060E22;border:1px solid var(--line);border-radius:10px;padding:13px 15px;font-family:var(--mono);font-size:12.5px;color:#C8D6F2;overflow-x:auto;margin:0 0 13px;line-height:1.5}
+.formula{font-family:var(--mono);font-size:13.5px;background:#0A1733;border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-bottom:8px}
+.qcard{background:#0A1733;border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+.qcard .meta{font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:4px}
+.qcard .rep{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13.5px;color:#C8D6F2}
+.qcard .rep b{color:var(--orange);font-family:var(--head)}
+.iframe-wrap{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--navy)}
+.iframe-wrap iframe{display:block;width:100%;height:80vh;border:0}
+details.card summary{cursor:pointer;font-family:var(--head);font-weight:700}
+details.card[open] summary{margin-bottom:10px}
+.slide-row{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.slide-row .n{font-family:var(--mono);color:var(--orange)}
+.slide-row .notes{color:var(--muted);font-size:12.5px;margin-top:3px}
+.copyrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start;margin-bottom:9px}
+.copyrow .txt{background:#0A1733;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:13px}
+.copyrow .lbl{font-family:var(--mono);font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px}
+.matchrow{display:grid;grid-template-columns:28px 150px 1fr;gap:10px;align-items:center;margin-bottom:7px}
+.matchrow select{padding:7px 9px;font-size:13.5px}
+.matchrow.right select{border-color:var(--good)}.matchrow.wrong select{border-color:var(--bad)}
+.dl{display:flex;gap:14px;align-items:flex-start}
+.dl .ic{font-family:var(--mono);font-size:11px;background:var(--orange);color:#0B183B;border-radius:6px;padding:4px 7px;font-weight:700;flex:none}
+.bars{display:flex;gap:4px;margin-top:10px}
+.bars div{border-radius:6px;padding:6px 8px;font-family:var(--mono);font-size:11px;background:#0A1733;border:1px solid var(--line);white-space:nowrap;overflow:hidden}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="wrap hrow">
+  <div>
+    <div class="kick">DEEPFLOW · GENAI SESSION 4 · PIE &amp; AI</div>
+    <h1>RAG &amp; Evaluation Lab</h1>
+    <div class="who">Led by <b>Aziz Messaoud</b> · Data Science Engineering student · everything for tonight on one page</div>
+  </div>
+  <div class="me" id="meBox"></div>
+ </div>
+</header>
+
+<nav class="tabs" aria-label="Lab sections">
+ <div class="wrap">
+  <a href="#start" data-go="start">Start</a>
+  <a href="#learn" data-go="learn">Learn</a>
+  <a href="#lab" data-go="lab">Lab</a>
+  <a href="#board" data-go="board">Progress</a>
+  <a href="#wall" data-go="wall">Wall</a>
+  <a href="#kit" data-go="kit">Kit</a>
+ </div>
+</nav>
+<div class="nowbar" id="nowBar" hidden><div class="wrap" id="nowBox"></div></div>
+
+<div id="boot" class="loading">Starting the lab…</div>
+
+<main id="app" hidden>
+ <div class="wrap" id="banners" style="padding-top:18px"></div>
+
+<!-- ═════════ START ═════════ -->
+<div class="page" data-page="start">
+ <section>
+  <div class="wrap two" style="align-items:start">
+   <div class="card">
+    <div class="sec-head"><span class="num">SESSION</span><h2 id="infoTitle">Tonight</h2></div>
+    <div class="kv" id="infoKv" style="margin-top:12px"></div>
+   </div>
+   <div id="joinSec"><div class="card">
+    <h2>Join the lab</h2>
+    <p class="sub" style="margin-bottom:16px">Work through five self-guided stations. Your answers are saved in this browser; nothing is graded.</p>
+    <div class="two" style="gap:12px">
+      <div><label class="fl" for="jName">Your name</label><input id="jName" maxlength="40" placeholder="Amira"></div>
+      <div><label class="fl" for="jTeam">Team</label><input id="jTeam" maxlength="30" placeholder="Team 3"></div>
+    </div>
+    <div class="row" style="margin-top:14px"><button id="joinBtn">Enter the lab</button>
+      <span class="muted sm" id="joinMsg"></span></div>
+   </div></div>
+   <div id="joinedCard" class="card" hidden></div>
+  </div>
+ </section>
+ <section>
+  <div class="wrap">
+   <div class="sec-head"><span class="num">PLAN</span><h2>90 minutes, step by step</h2></div>
+   <p class="sub">The highlighted row is where we are now. The last column tells you which page of this lab to open.</p>
+   <div class="card" style="padding:4px 0;overflow-x:auto"><table class="plan" id="planTable"></table></div>
+   <p class="xs muted" style="margin-top:7px">Move through the stations at your own pace; your progress stays in this browser.</p>
+  </div>
+ </section>
+ <section>
+  <div class="wrap">
+   <div class="sec-head"><span class="num">TEAMS OF 3</span><h2>Roles and how we talk</h2></div>
+   <p class="sub">Rotate roles at 0:30, 0:50 and 1:10. Everyone on their own machine; one Driver shares screen.</p>
+   <div class="grid3" id="rolesBox"></div>
+   <div class="two" style="margin-top:14px">
+    <div class="card"><h3 style="margin-bottom:9px">Sentence starters</h3><div id="startersBox"></div></div>
+    <div class="card"><h3 style="margin-bottom:9px">Our rules</h3><ol id="rulesBox" style="margin:0;padding-left:20px"></ol>
+      <p class="sm muted" style="margin-top:12px">Try it in chat: say why you came tonight, then reply to someone with “So you're saying…”</p></div>
+   </div>
+  </div>
+ </section>
+ <section>
+  <div class="wrap">
+   <div class="sec-head"><span class="num">BEFORE YOU COME</span><h2>30 minutes of pre-work</h2></div>
+   <div class="two" style="align-items:start">
+    <div class="card"><h3 style="margin-bottom:10px">Watch two short videos</h3><div class="stack" id="videoBox"></div></div>
+    <div class="card"><h3 style="margin-bottom:10px">Get set up</h3>
+     <ol class="sm" style="margin:0;padding-left:20px;line-height:1.75">
+      <li>Play the warm-up quest on the <a href="#learn">Learn page</a>.</li>
+      <li>Open the simulator on the <a href="#learn">Learn page</a> and run one question. That is all most teams need: Breakout 1 starts in the simulator.</li>
+      <li><b>Optional, only if your team will run the Team Notebook:</b> create a free Gemini API key in <a href="https://aistudio.google.com/" target="_blank" rel="noopener">Google AI Studio</a> (one key per team, each from its own project, kept private), or reuse your Groq key from Session 3. Open the Team Notebook from the <a href="#kit">Kit page</a>, add the key as a Colab secret named <span class="mono">GEMINI_API_KEY</span> or <span class="mono">GROQ_API_KEY</span>, and run only the first cell: it should print “model in use”.</li>
+     </ol></div>
+   </div>
+  </div>
+ </section>
+</div>
+
+<!-- ═════════ LEARN ═════════ -->
+<div class="page" data-page="learn" hidden>
+ <section>
+  <div class="wrap">
+   <div class="sec-head"><span class="num">START HERE</span><h2>RAG, step by step</h2></div>
+   <p class="sub">The whole pipeline in 14 steps, with the default that works and what breaks at each one. Then pick your situation and get a free stack.</p>
+   <div class="iframe-wrap"><iframe src="visual/index.html" title="RAG step by step" loading="lazy" style="height:88vh"></iframe></div>
+   <p class="xs muted" style="margin-top:8px"><a href="visual/index.html" target="_blank" rel="noopener">Open it in its own tab</a> · arrow keys step through it</p>
+  </div>
+ </section>
+ <section>
+  <div class="wrap">
+   <div class="sec-head"><span class="num">SEE IT LIVE</span><h2>RAG under the microscope</h2></div>
+   <p class="sub">The real retrieval engine, running in your browser over 14 faculty documents. Change the chunk size, watch the map, see what comes back. Used live at 0:22, then in Breakout 1.</p>
+   <div class="iframe-wrap"><iframe src="sim/index.html" title="RAG simulator" loading="lazy"></iframe></div>
+   <p class="xs muted" style="margin-top:8px"><a href="sim/index.html" target="_blank" rel="noopener">Open the simulator in its own tab</a></p>
+  </div>
+ </section>
+ <section>
+  <div class="wrap">
+   <div class="sec-head"><span class="num">WARM-UP · PRACTICE</span><h2>RAG Quest</h2><span class="chip">not graded</span></div>
+   <p class="sub">Round 1: match each concept to its definition. Round 2: explain each concept to a friend without the forbidden words.</p>
+   <div class="two" style="align-items:start">
+    <div class="card"><h3 style="margin-bottom:10px">Round 1 · match the concepts</h3><div id="questBox"></div>
+      <div class="row" style="margin-top:10px"><button class="sm" id="questCheck">Check my answers</button><span class="sm muted" id="questMsg"></span></div></div>
+    <div class="card"><h3 style="margin-bottom:10px">Round 2 · forbidden words</h3>
+      <p class="sm muted">One of you reads the card silently and explains the concept without the forbidden words; the other guesses. Alone: write one sentence per card.</p>
+      <table id="forbidBox"></table>
+      <p class="sm muted" style="margin-top:10px">Hint for the last one: think of the open-book exam. What goes wrong before you even start writing?</p></div>
+   </div>
+  </div>
+ </section>
+</div>
+
+<!-- ═════════ LAB ═════════ -->
+<div class="page" data-page="lab" hidden>
+ <section id="labGate">
+  <div class="wrap"><div class="card"><h3>Join first</h3><p class="sm muted" style="margin:6px 0 10px">Choose a display name to save local progress.</p><a href="#start"><button class="sm">Go to Start and join</button></a></div></div>
+ </section>
+ <div id="stations" hidden>
+  <section id="st1">
+   <div class="wrap">
+    <div class="sec-head"><span class="num">STATION 1</span><h2>Name the failure</h2>
+      <span class="chip" id="c1">0 recorded</span></div>
+    <p class="sub">Four real traces from your corpus. Read what came back and what the model said, then choose the likely failure. This copy is ungraded: explain your reasoning and revise your choice if needed.</p>
+    <div class="stack" id="diagCards"></div>
+   </div>
+  </section>
+
+  <section id="st2">
+   <div class="wrap">
+    <div class="sec-head"><span class="num">STATION 2</span><h2>Do the arithmetic</h2>
+      <span class="chip" id="c2">0 recorded</span></div>
+    <p class="sub" id="computeIntro"></p>
+    <div class="card" id="rankedList" style="margin-bottom:14px"></div>
+    <div class="stack" id="computeItems"></div>
+   </div>
+  </section>
+
+  <section id="st3">
+   <div class="wrap">
+    <div class="sec-head"><span class="num">STATION 3</span><h2>Tune it under a budget</h2>
+      <span class="chip" id="c3">0 runs</span></div>
+    <p class="sub" id="tuneBrief"></p>
+    <div class="card">
+      <div class="row" style="gap:18px;align-items:flex-end">
+        <div style="min-width:170px"><label class="fl">Chunk size <span class="mono" id="tsv" style="color:var(--orange)">60</span> words</label><input type="range" id="ts" min="20" max="120" step="5" value="60"></div>
+        <div style="min-width:170px"><label class="fl">Overlap <span class="mono" id="tov" style="color:var(--orange)">0</span> words</label><input type="range" id="to" min="0" max="36" step="3" value="0"></div>
+        <div><label class="fl">Method</label>
+          <div class="row" style="gap:5px">
+            <button class="ghost sm" data-tm="keyword">keyword</button>
+            <button class="ghost sm" data-tm="semantic">vector</button>
+            <button class="ghost sm" data-tm="hybrid" aria-pressed="true">hybrid</button>
+          </div></div>
+        <div style="min-width:120px"><label class="fl">Top-k <span class="mono" id="tkv" style="color:var(--orange)">3</span></label><input type="range" id="tk" min="1" max="6" step="1" value="3"></div>
+      </div>
+      <div style="margin-top:14px"><label class="fl" for="tWhy">Before you run: what do you expect, and why?</label>
+        <input id="tWhy" maxlength="140" placeholder="hybrid should help because the question contains a code like NET-503"></div>
+      <div class="row" style="margin-top:12px"><button id="tRun">Run on all 15 questions</button>
+        <span class="muted sm" id="tMsg"></span></div>
+      <div class="stats" style="margin-top:14px" id="tStats"></div>
+    </div>
+    <h3 style="margin:18px 0 8px">Your runs</h3>
+    <div id="tRuns"></div>
+   </div>
+  </section>
+
+  <section id="st4">
+   <div class="wrap">
+    <div class="sec-head"><span class="num">STATION 4</span><h2>Hallucination hunt</h2>
+      <span class="chip" id="c4">open</span></div>
+    <p class="sub">One source chunk. Four answers. Exactly one of them states something the source does not. Find it, then prove it by quoting the words that disprove it.</p>
+    <div id="huntBox"></div>
+   </div>
+  </section>
+
+  <section id="st5">
+   <div class="wrap">
+    <div class="sec-head"><span class="num">STATION 5</span><h2>Which drift is this?</h2>
+      <span class="chip" id="c5">0 recorded</span></div>
+    <p class="sub">A RAG system that worked in December is worse in March and nobody changed the code. Three symptoms, three causes.</p>
+    <div class="stack" id="driftCards"></div>
+   </div>
+  </section>
+
+ </div>
+</div>
+
+<!-- ═════════ BOARD ═════════ -->
+<div class="page" data-page="board" hidden>
+ <section><div class="wrap"><div class="card">
+  <h2>Practice progress</h2>
+  <p class="sm muted" style="margin:8px 0 0">Exercises are ungraded. Your saved answers and tuning history are available on this browser in the Lab page.</p>
+ </div></div></section>
+</div>
+
+<!-- ═════════ WALL ═════════ -->
+<div class="page" data-page="wall" hidden>
+ <section id="wallGate" hidden><div class="wrap"><div class="card"><h3>Join first</h3><p class="sm muted" style="margin:6px 0 10px">The wall shows your name and team next to your posts.</p><a href="#start"><button class="sm">Go to Start and join</button></a></div></div></section>
+ <section>
+  <div class="wrap two" style="align-items:start">
+   <div class="card" id="askCard">
+    <h3 style="margin-bottom:8px">Ask the wall</h3>
+    <p class="sm muted">One question about RAG, any level. You can post up to 5.</p>
+    <textarea id="qText" rows="2" maxlength="280" placeholder="Why does more overlap make recall go down?"></textarea>
+    <div class="row" style="margin-top:9px"><button class="sm" id="qPost">Post</button><span class="sm muted" id="qMsg"></span></div>
+   </div>
+   <div class="card" id="findCard">
+    <h3 style="margin-bottom:8px">Your team's finding <span class="muted sm">(Reporter)</span></h3>
+    <p class="sm muted">Failure, fix, number. Say it as: we changed Z, score went from X to Y, because…</p>
+    <label class="fl" style="margin-top:8px">Failure, and which card (P, R, F, Rel)</label><input id="fFail" maxlength="160">
+    <label class="fl" style="margin-top:8px">The one change you made</label><input id="fFix" maxlength="160">
+    <label class="fl" style="margin-top:8px">The number</label><input id="fNum" maxlength="120" placeholder="Hit@3 went from 73% to 93%">
+    <div class="row" style="margin-top:9px"><button class="sm" id="fPost">Post finding</button><span class="sm muted" id="fMsg"></span></div>
+   </div>
+  </div>
+ </section>
+ <section>
+  <div class="wrap">
+   <div class="sec-head"><span class="num">GALLERY</span><h2>Team findings</h2><span class="chip" id="findCount"></span></div>
+   <div class="grid3" id="findBox"></div>
+  </div>
+ </section>
+ <section>
+  <div class="wrap">
+   <div class="sec-head"><span class="num">WALL</span><h2>Questions</h2><span class="chip" id="qCount"></span></div>
+   <p class="sub">Answers from Aziz appear under each question. Parking-lot questions get answered here after the session.</p>
+   <div class="grid3" id="qBox"></div>
+  </div>
+ </section>
+ <section>
+  <div class="wrap two" style="align-items:start">
+   <div class="card">
+    <h3 style="margin-bottom:6px">Check-in and check-out</h3>
+    <p class="sm muted">The same 5 questions at the start and end of the live session. Not graded; answers are not shared by this public Practice Lab.</p>
+    <div class="row" style="margin:8px 0 12px"><button class="ghost sm" data-ck="pre" aria-pressed="true">Check-in (start)</button><button class="ghost sm" data-ck="post" aria-pressed="false">Check-out (end)</button></div>
+    <div id="checkBox"></div>
+    <div class="row" style="margin-top:10px"><button class="sm" id="ckSave">Submit</button><span class="sm muted" id="ckMsg"></span></div>
+   </div>
+   <div class="card">
+    <h3 style="margin-bottom:6px">Exit ticket</h3>
+    <p class="sm muted">Two sentences before you leave. Due tonight.</p>
+    <label class="fl" style="margin-top:8px">One thing I can now explain</label><input id="exL" maxlength="200">
+    <label class="fl" style="margin-top:8px">One thing still unclear</label><input id="exU" maxlength="200">
+    <div class="row" style="margin-top:10px"><button class="sm" id="exSave">Submit</button><span class="sm muted" id="exMsg"></span></div>
+   </div>
+  </div>
+ </section>
+</div>
+
+<!-- ═════════ KIT ═════════ -->
+<div class="page" data-page="kit" hidden>
+ <section>
+  <div class="wrap">
+   <div class="sec-head"><span class="num">NOTEBOOKS</span><h2>Build it in code</h2></div>
+   <p class="sub">Optional depth. Breakout 1 starts in the simulator; a team with a coder and a working key may continue in the Team Notebook. It accepts a Gemini key or your Groq key from last session. Engineers who finish early take the Production Notebook, or run RAG on their laptop with Groq.</p>
+   <div class="two">
+    <div class="card dl"><span class="ic">.ipynb</span><div><h3>Team Notebook</h3>
+      <p class="sm muted" style="margin:5px 0 10px">Beginner friendly. 2 TODOs with rescue cells, the three-question experiment, Hit@3, the challenge, the AI-judge take-home.</p>
+      <div class="row"><button class="sm" data-dl="files/RAG_Team_Notebook.zip.b64.txt" data-name="RAG_Team_Notebook.zip" data-href="../notebooks/RAG_Team_Notebook.ipynb">Download</button><span id="colabBtn"></span></div></div></div>
+    <div class="card dl"><span class="ic">.ipynb</span><div><h3>Production Notebook</h3>
+      <p class="sm muted" style="margin:5px 0 10px">For engineers. LangChain splitters, Qdrant with HNSW, BM25 + RRF, cross-encoder reranking, Ragas-style metrics.</p>
+      <button class="ghost sm" data-dl="files/RAG_Production_Lab.zip.b64.txt" data-name="RAG_Production_Lab.zip" data-href="../notebooks/RAG_Production_Lab.ipynb">Download</button></div></div>
+   </div>
+   <div class="two" style="margin-top:14px;align-items:start">
+    <div class="card"><h3 style="margin-bottom:8px">Open it in Colab</h3>
+     <ol class="sm" style="margin:0;padding-left:20px;line-height:1.75">
+      <li>Unzip the download: inside is the <span class="mono">.ipynb</span> notebook.</li>
+      <li>Go to <a href="https://colab.research.google.com/" target="_blank" rel="noopener">colab.research.google.com</a> → File → Upload notebook → pick that file.</li>
+      <li>Keep the default CPU runtime. This workshop needs no GPU.</li>
+      <li>Key icon on the left → Add new secret → name it exactly <span class="mono">GEMINI_API_KEY</span>, or <span class="mono">GROQ_API_KEY</span> with your key from last session → paste the key → turn on Notebook access.</li>
+      <li>Run the setup cells. The model cell prints “model in use”.</li>
+     </ol></div>
+    <div class="card"><h3 style="margin-bottom:8px">So nothing breaks live</h3>
+     <ul class="sm" style="margin:0;padding-left:20px;line-height:1.75">
+      <li><b>One key per team, from its own project.</b> Gemini limits are per project, not per key. Twenty people on one key hit the limit in minutes.</li>
+      <li><b>The notebook tries three models in order</b> and keeps the first that answers, so a retired model name does not stop you.</li>
+      <li><b>Only generation needs the API.</b> Chunking, retrieval, Hit@3, Recall@3 and every station in this lab run without it.</li>
+      <li>Colab deletes uploaded files when the session ends. The corpus is inside the notebook, so you lose nothing.</li>
+     </ul></div>
+   </div>
+  </div>
+ </section>
+ <section>
+  <div class="wrap">
+   <div class="sec-head"><span class="num">CHEAT SHEET</span><h2>RAG on one page</h2></div>
+   <p class="sub">RAG = find the right pages first, then answer from them. Most bad answers start with bad retrieval, so measure retrieval before you blame the model.</p>
+   <div class="two" style="align-items:start">
+    <div>
+     <h3 style="margin-bottom:8px">The two pipelines</h3>
+<pre class="ascii">OFFLINE (once):  documents -> parse -> chunk -> embed -> vector store
+
+ONLINE (every question):
+ question -> rewrite -> dense + BM25 -> RRF fusion -> rerank
+          -> context [S1..S3] -> LLM -> guardrail -> answer + sources</pre>
+     <h3 style="margin:14px 0 8px">Retrieval metrics: did we open the right pages?</h3>
+      <div class="formula">Hit@K = 1 if at least one relevant chunk is in the top K, else 0</div>
+      <div class="formula">Recall@K = relevant chunks in top K / all relevant chunks in the corpus</div>
+      <div class="formula">Precision@K = relevant chunks in top K / chunks returned in top K</div>
+     <div class="formula">MRR = mean of 1 / rank of the first relevant chunk</div>
+     <h3 style="margin:14px 0 8px">Generation metrics: did we read them well?</h3>
+     <div class="formula">Faithfulness = claims supported by the context / all claims</div>
+     <div class="formula">Response relevancy = mean cosine(question, questions generated back from the answer)</div>
+    </div>
+    <div>
+     <h3 style="margin-bottom:8px">Diagnose a bad answer</h3>
+<pre class="ascii">Is the answer's fact in ANY retrieved chunk?
+  NO  -> retrieval:  right chunk in the top 20?
+           NO  -> [R] recall      YES -> [P] precision
+  YES -> generation: answer adds something?
+           YES -> [F] faithfulness  NO -> [Rel] relevancy</pre>
+     <table style="margin-bottom:14px"><thead><tr><th>Card</th><th>Symptom</th><th>First fix to test</th></tr></thead><tbody>
+      <tr><td><b>R</b> recall</td><td>The needed fact never comes back</td><td>Hybrid search, query rewrite, smaller chunks</td></tr>
+      <tr><td><b>P</b> precision</td><td>It comes back, ranked under noise</td><td>Rerank, metadata filters, lower top-k</td></tr>
+      <tr><td><b>F</b> faithfulness</td><td>The answer says what the chunks don't</td><td>Stricter prompt, citation check, lower temperature</td></tr>
+      <tr><td><b>Rel</b> relevancy</td><td>The answer skips part of the question</td><td>“Answer every part”, check the context covers all parts</td></tr>
+     </tbody></table>
+     <h3 style="margin-bottom:8px">Drift: why it works today and fails in March</h3>
+     <table><thead><tr><th>Drift</th><th>What goes wrong</th><th>Catch it with</th></tr></thead><tbody>
+      <tr><td>Corpus</td><td>Stale or deleted documents stay indexed</td><td>Hash each source, re-index on change</td></tr>
+      <tr><td>Embedding</td><td>New embedding model, old vectors kept</td><td>Re-index everything, never mix models</td></tr>
+      <tr><td>Retrieval</td><td>Precision drops as new documents arrive</td><td>Re-run a fixed golden question set</td></tr>
+     </tbody></table>
+     <p class="note"><b>Say every result the same way:</b> “We changed Z. Hit@k and Recall@k moved from X to Y, because…” One change per run. Some tutorials use Recall@k informally for the binary Hit@k measure; this workshop keeps the names distinct.</p>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section>
+  <div class="wrap">
+   <div class="sec-head"><span class="num">FAQ</span><h2>Questions people ask</h2></div>
+   <p class="sub">Short, honest answers. Not here? Post it on the <a href="#wall">Wall</a>.</p>
+   <div class="stack" id="faqBox"></div>
+  </div>
+ </section>
+ <section>
+  <div class="wrap">
+   <div class="sec-head"><span class="num">GO FURTHER</span><h2>Resources and take-home</h2></div>
+   <p class="sub"><b>Take-home:</b> notebook Part 6, the AI judge. Label 5 answers yourself, run a one-sentence judge, count how often it disagrees with you. Post the table on the Wall within a week.</p>
+   <div class="grid3" id="resBox"></div>
+  </div>
+ </section>
+</div>
+
+ <footer class="wrap">
+  <p>The simulator runs the retrieval engine (BM25, TF-IDF with truncated SVD, reciprocal rank fusion) in your browser over the practice documents. Exercises are ungraded. DeepFlow x Pie &amp; AI.</p>
+ </footer>
+</main>
+
+<script>
+/* Practice Lab on GitHub Pages: no shared database here. Exercises and tuning run locally. */
+window.__PRACTICE = true;
+window.claude = window.claude || { use: async () => null };
+</script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="lab-data.js"></script>
+<script src="hub-data.js"></script>
+<script src="lab.js"></script>
+<script src="hub.js"></script>
+</body>
+</html>

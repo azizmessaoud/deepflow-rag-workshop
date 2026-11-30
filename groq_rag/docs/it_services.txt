@@ -1,0 +1,21 @@
+IT SERVICES - STUDENT GUIDE
+
+Student account
+Your account username has the format firstname.lastname and gives access to the student portal, email, the wifi and the lab computers. Passwords must be changed every 180 days.
+
+Wifi
+The campus wifi network for students is FDS-Students. Each student can connect at most three devices at the same time.
+
+Common error messages
+AUTH-401: your password has expired. Reset it on the self-service password portal, then reconnect.
+NET-503: device limit reached. You already have three devices connected. Disconnect a device from the self-service portal before connecting a new one.
+LIC-220: no free software license. All licenses for this software are in use; try again later or use a lab computer.
+
+Remote access
+Licensed software (MATLAB, SolidWorks) can be used from outside the campus only through the faculty VPN. The VPN client and its configuration file are available on the self-service portal.
+
+GPU cluster
+Students working on deep learning projects can use the Atlas GPU cluster. Access is requested with form IT-7, signed by the project supervisor. Each student can use at most two GPUs at a time, and a single job cannot run for more than 24 hours.
+
+Helpdesk
+The IT helpdesk is in room B-014, open Monday to Friday from 8:30 to 17:00. You can also open a ticket by email at helpdesk@fds-univ.example.

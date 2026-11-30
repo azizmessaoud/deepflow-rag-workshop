@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG, step by step · DeepFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B183B; --bg2:#0E1F4A; --card:#12275A; --line:#24407F; --line2:#1A3168;
+  --ink:#F4F7FD; --muted:#9DB0D6; --dim:#5E74A6;
+  --blue:#2F6BFF; --blue-l:#7FA6FF; --orange:#FF9F40; --good:#3DDC97; --bad:#FF6B6B; --violet:#B48CFF;
+  --head:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
+body{background-image:radial-gradient(rgba(127,166,255,.13) 1px,transparent 1px);background-size:22px 22px}
+.glow{position:fixed;right:-180px;top:-200px;width:620px;height:620px;border-radius:50%;background:radial-gradient(circle,rgba(47,107,255,.35),transparent 65%);pointer-events:none}
+.wrap{max-width:1240px;margin:0 auto;padding:0 28px;position:relative}
+header{padding:34px 0 10px}
+.kick{font-family:var(--mono);font-size:12px;letter-spacing:2px;color:var(--blue-l);text-transform:uppercase}
+.kick b{color:var(--orange);font-weight:600}
+h1{font-family:var(--head);font-size:clamp(34px,5vw,56px);line-height:1.02;margin:10px 0 8px;letter-spacing:-.5px}
+h1 em{font-style:normal;color:var(--orange)}
+.lead{color:var(--muted);font-size:17px;max-width:760px;margin:0}
+.author{position:absolute;right:28px;top:34px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-family:var(--head);font-weight:700;font-size:14px;background:rgba(11,24,59,.7)}
+.author i{width:8px;height:8px;border-radius:50%;background:var(--orange);display:block}
+.rule{height:3px;width:70px;background:var(--orange);border-radius:2px;margin:18px 0 0}
+section{padding:26px 0 30px;border-top:1px solid var(--line2)}
+section:first-of-type{border-top:0}
+.sec{display:flex;align-items:baseline;gap:14px;margin-bottom:6px;flex-wrap:wrap}
+.sec .n{font-family:var(--mono);font-size:12px;letter-spacing:2px;color:var(--orange)}
+.sec h2{font-family:var(--head);font-size:28px;margin:0}
+.sub{color:var(--muted);margin:0 0 16px;font-size:15px;max-width:820px}
+
+/* board */
+.board{background:rgba(14,31,74,.72);border:1px solid var(--line);border-radius:16px;padding:10px 10px 0;position:relative;overflow:hidden}
+svg#pipe{display:block;width:100%;height:auto}
+.lane-label{font-family:var(--mono);font-size:13px;letter-spacing:2px;font-weight:600}
+.node rect.box{fill:#0F2252;stroke:var(--line);stroke-width:1.5;transition:all .45s}
+.node text.t{font-family:var(--head);font-weight:700;font-size:19px;fill:var(--ink)}
+.node text.d{font-family:var(--mono);font-size:11.5px;fill:var(--muted)}
+.node .badge circle{fill:#0B183B;stroke:var(--blue-l);stroke-width:1.5}
+.node .badge text{font-family:var(--mono);font-size:12px;fill:var(--blue-l);font-weight:600}
+.node{cursor:pointer;opacity:0;transform-box:fill-box;transition:opacity .45s, transform .45s}
+.node.on{opacity:1}
+.node.ghost{opacity:.16}
+.node.focus rect.box{stroke:var(--orange);stroke-width:2.5;fill:#16306E;filter:drop-shadow(0 0 14px rgba(255,159,64,.45))}
+.node.focus .badge circle{stroke:var(--orange);fill:var(--orange)}
+.node.focus .badge text{fill:#0B183B}
+.node.q rect.box{stroke:#3A5FB0}
+.edge path{fill:none;stroke:var(--blue-l);stroke-width:1.8;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset .7s ease,opacity .4s;opacity:.9}
+.edge.on path{stroke-dashoffset:0}
+.edge.ghost path{stroke-dashoffset:0;opacity:.14}
+.edge text{font-family:var(--mono);font-size:11.5px;fill:var(--muted);opacity:0;transition:opacity .5s .3s}
+.edge.on text{opacity:1}
+.edge.ghost text{opacity:.18}
+.edge.hot path{stroke:var(--orange)}
+.note{font-family:var(--mono);font-size:11.5px;fill:var(--muted);opacity:0;transition:opacity .5s}
+.note.on{opacity:1}
+.evalb{opacity:0;transition:opacity .5s, transform .5s;transform:translateY(8px)}
+.evalb.on{opacity:1;transform:none}
+.evalb rect{stroke-width:1.5}
+.evalb text.k{font-family:var(--head);font-weight:700;font-size:14px}
+.evalb text.v{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+.dot{opacity:0;visibility:hidden}
+.dot.on{opacity:1;visibility:visible}
+
+/* caption */
+.caption{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:0;border-top:1px solid var(--line);margin:10px -10px 0;background:rgba(11,24,59,.6)}
+.caption>div{padding:16px 18px;border-left:1px solid var(--line2)}
+.caption>div:first-child{border-left:0}
+.cap-k{font-family:var(--mono);font-size:11px;letter-spacing:1.5px;color:var(--orange);text-transform:uppercase;margin-bottom:6px}
+.cap-t{font-family:var(--head);font-size:22px;font-weight:700;margin:0 0 6px}
+.cap-p{margin:0;color:#D5E0F7;font-size:14.5px;line-height:1.5}
+.cap-s{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5}
+.cap-s b{color:var(--ink)}
+.ctrls{display:flex;align-items:center;gap:8px;padding:12px 4px 14px;flex-wrap:wrap}
+button{font-family:var(--head);font-weight:700;font-size:14px;border-radius:9px;border:1px solid var(--line);background:#12275A;color:var(--ink);padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--blue-l)}
+button.primary{background:var(--orange);color:#0B183B;border-color:var(--orange)}
+button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.prog{flex:1;min-width:160px;height:6px;border-radius:4px;background:#0B183B;border:1px solid var(--line2);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--orange));transition:width .4s}
+.stepn{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:64px;text-align:right}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:var(--head);font-weight:700;font-size:13px;letter-spacing:.6px;padding:16px 0 30px;border-top:1px solid var(--line2);margin-top:6px}
+.foot span:last-child{color:var(--orange)}
+
+/* recommender */
+.rec{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+.qs{background:rgba(14,31,74,.72);border:1px solid var(--line);border-radius:14px;padding:16px}
+.q{margin-bottom:14px}
+.q:last-child{margin-bottom:0}
+.q .l{font-family:var(--mono);font-size:11px;letter-spacing:1.4px;color:var(--blue-l);text-transform:uppercase;margin-bottom:7px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--body);font-weight:500;font-size:13px;padding:6px 11px;border-radius:999px;background:#0B183B;border:1px solid var(--line);color:#C9D6F2}
+.chip[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.stack{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.tool{background:rgba(14,31,74,.72);border:1px solid var(--line);border-radius:12px;padding:13px 14px;position:relative;transition:border-color .3s, transform .3s}
+.tool.flash{border-color:var(--orange);transform:translateY(-2px)}
+.tool .s{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;color:var(--dim);text-transform:uppercase}
+.tool .s b{color:var(--orange);font-weight:600}
+.tool h3{font-family:var(--head);font-size:17px;margin:5px 0 5px}
+.tool p{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
+.tool .why{margin-top:7px;font-size:12.5px;color:#C9D6F2}
+.summary{margin:0 0 12px;padding:12px 14px;border-radius:12px;border:1px dashed var(--orange);background:rgba(255,159,64,.07);font-size:14px;color:#E8EEFB}
+.summary b{color:var(--orange)}
+@media (max-width:900px){.rec{grid-template-columns:1fr}.caption{grid-template-columns:1fr}.caption>div{border-left:0;border-top:1px solid var(--line2)}.author{position:static;display:inline-flex;margin-bottom:10px}}
+
+/* gif mode: board only, fixed size */
+body.gif{background-size:20px 20px}
+body.gif .glow{right:-220px;top:-260px}
+body.gif #recSec, body.gif .ctrls{display:none}
+body.gif header{padding-top:26px}
+body.gif #buildSec .sub{display:none}
+body.gif section{padding-bottom:0}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="wrap">
+ <header>
+  <div class="author"><i></i>Aziz Messaoud</div>
+  <div class="kick">DeepFlow · GenAI Session 4 · <b>Hands-on guide</b></div>
+  <h1>RAG, <em>step by step</em></h1>
+  <p class="lead">From raw documents to grounded answers, with the defaults that work and the metric that catches each failure.</p>
+  <div class="rule"></div>
+ </header>
+
+ <section id="buildSec">
+  <div class="sec"><span class="n">01 / BUILD</span><h2>The two pipelines</h2></div>
+  <p class="sub">Press play, or click any box. The top lane runs once, before anyone asks anything. The bottom lane runs for every question.</p>
+  <div class="board">
+   <svg id="pipe" viewBox="0 0 1300 610" role="img" aria-label="RAG pipeline: indexing lane and query lane"></svg>
+   <div class="caption" aria-live="polite">
+    <div><div class="cap-k" id="capK">Step 0</div><p class="cap-t" id="capT">RAG is an open-book exam</p><p class="cap-p" id="capP">A model alone answers from memory. RAG finds the right pages first, then answers from them.</p></div>
+    <div><div class="cap-k">Default that works</div><p class="cap-s" id="capD">Press play to build it.</p></div>
+    <div><div class="cap-k">Breaks when</div><p class="cap-s" id="capB">You skip measuring retrieval.</p></div>
+   </div>
+  </div>
+  <div class="ctrls">
+   <button class="primary" id="play">▶ Play</button>
+   <button id="prev" aria-label="Previous step">◀</button>
+   <button id="next" aria-label="Next step">▶</button>
+   <button id="reset">Restart</button>
+   <div class="prog"><i id="progBar"></i></div>
+   <span class="stepn" id="stepN">0 / 0</span>
+  </div>
+ </section>
+
+ <section id="recSec">
+  <div class="sec"><span class="n">02 / RECOMMEND</span><h2>Your stack, for your situation</h2></div>
+  <p class="sub">Pick what fits your project. The stack updates as you click. Everything here has a free option a student can run on Colab or a laptop.</p>
+  <div class="rec">
+   <div class="qs" id="qs"></div>
+   <div><p class="summary" id="summary"></p><div class="stack" id="stack"></div></div>
+  </div>
+ </section>
+
+ <div class="foot"><span>MEASURE RETRIEVAL BEFORE YOU BLAME THE MODEL</span><span>Then level up: hybrid → rerank → agentic RAG</span></div>
+</div>
+
+<script>
+/* ───────────── 01 / BUILD : the animated pipeline ───────────── */
+const NODES = [
+  // lane 1: indexing, offline
+  { id:"docs",  n:1, x:40,  y:96,  t:"Documents",    d:"PDF · HTML · notes",
+    k:"Indexing · offline", p:"Collect the text you trust: rules, syllabi, FAQs. Remove duplicates and old versions, keep the date and the source.",
+    def:"<b>One source of truth.</b> Keep title, date and section as metadata on every piece.", br:"The 2024 archive sits next to this year's rules: the bot answers from the wrong year." },
+  { id:"chunk", n:2, x:255, y:96,  t:"Chunk",        d:"~300 words + overlap",
+    k:"Indexing · offline", p:"Cut each document into small pieces, so a question can match the exact passage instead of a whole PDF.",
+    def:"<b>Recursive split</b> by paragraph, then sentence. Start near 300 words with 10 to 15% overlap, then test on your own questions.", br:"Too big: the fact drowns in noise. Too small: the question's words land in a different piece than the answer." },
+  { id:"embed", n:3, x:470, y:96,  t:"Embed",        d:"text → 384 numbers",
+    k:"Indexing · offline", p:"Turn every chunk into a vector: a list of numbers where similar meanings land close together.",
+    def:"<b>One embedding model</b> for documents and questions. A small free model runs on a CPU.", br:"You change the model and keep the old vectors: distances stop meaning anything." },
+  { id:"store", n:4, x:685, y:96,  t:"Vector DB",    d:"HNSW index",
+    k:"Indexing · offline", p:"Store the vectors with their text and metadata, in an index that finds the nearest ones fast.",
+    def:"<b>In memory</b> for a class project, <b>Chroma or Qdrant</b> when it must persist or filter by date.", br:"Documents change and nobody re-indexes: corpus drift." },
+  // lane 2: query, online
+  { id:"q",     n:5, x:40,  y:300, t:"Question",     d:"the user's own words", q:1,
+    k:"Query · online", p:"A student asks: “When is the retake session?”. Nobody wrote it with the document's exact words.",
+    def:"<b>Keep the raw question</b> and log it. Real questions become your test set.", br:"Slang, French, Arabic, or a code like NET-503 the embedding has never seen." },
+  { id:"qemb",  n:6, x:255, y:300, t:"Embed query",  d:"same model as step 3", q:1,
+    k:"Query · online", p:"The question goes through the same embedding model, so it lands on the same map as the chunks.",
+    def:"<b>Same model, same settings</b> as indexing. Optional: an LLM rewrites the question into 2 or 3 search phrasings.", br:"Different model for queries and chunks: the map does not line up." },
+  { id:"ret",   n:7, x:685, y:300, t:"Retrieve top-k", d:"top 20 · dense + BM25", q:1,
+    k:"Query · online", p:"Find the chunks nearest the question. Add keyword search (BM25) for exact codes and names, then merge both lists.",
+    def:"<b>Hybrid search</b>: dense + BM25, merged with RRF (score = sum of 1 / (60 + rank)). Keep the top 20 for the next step.", br:"The right chunk never comes back. No prompt can fix a fact the model never sees." },
+  { id:"rr",    n:8, x:900, y:300, t:"Rerank",       d:"cross-encoder → top 3", q:1,
+    k:"Query · online", p:"A slower model reads the question and each candidate together and re-scores them. Only the best few go to the LLM.",
+    def:"<b>Rerank 20 → keep 3 to 5.</b> A small cross-encoder is enough for a class corpus.", br:"The right chunk is found but ranked 7th: it gets cut before the LLM reads it." },
+  { id:"llm",   n:9, x:1100,y:300, t:"LLM + context", d:"cite [S1] or “not found”", q:1, w:170,
+    k:"Query · online", p:"The model answers from the retrieved chunks only, and cites which one each claim comes from.",
+    def:"<b>Temperature 0.</b> “Answer only from the sources. Cite [S1]. If it is not there, say so.”", br:"The student rule says 24 hours; the model copies the master's 72-hour limit: a confident hallucination." },
+  { id:"ans",   n:10,x:1100,y:450, t:"Answer",       d:"+ sources shown", q:1, w:170,
+    k:"Query · online", p:"The student gets the answer and the sources, and can check them in one click.",
+    def:"<b>Show the sources.</b> Log the question, the chunks and the answer: that is your evaluation data.", br:"No sources shown: nobody can tell a good answer from a lucky guess." },
+];
+const W = 170, Hn = 64;
+const EDGES = [
+  { id:"e1", a:"docs", b:"chunk" }, { id:"e2", a:"chunk", b:"embed" }, { id:"e3", a:"embed", b:"store" },
+  { id:"e4", a:"q", b:"qemb" }, { id:"e5", a:"qemb", b:"ret", label:"query vector" },
+  { id:"e6", a:"store", b:"ret", down:1, label:"similarity search" },
+  { id:"e7", a:"ret", b:"rr" }, { id:"e8", a:"rr", b:"llm" }, { id:"e9", a:"llm", b:"ans", down:1 },
+];
+const EVALS = [
+  { id:"v1", under:"ret", k:"Hit@k", v:"did any relevant chunk come back?", c:"#7FA6FF", card:"H" },
+  { id:"v2", under:"rr",  k:"Precision · MRR", v:"is it ranked first?", c:"#B48CFF", card:"P" },
+  { id:"v3", under:"llm", k:"Faithfulness", v:"only what the sources say?", c:"#FF9F40", card:"F", side:-1 },
+  { id:"v4", under:"ans", k:"Relevancy", v:"every part answered?", c:"#3DDC97", card:"Rel", below:1 },
+];
+// one step = what becomes visible + what is in focus + the caption
+const STEPS = [
+  { show:["docs"], focus:"docs" },
+  { show:["chunk","e1"], focus:"chunk" },
+  { show:["embed","e2"], focus:"embed" },
+  { show:["store","e3","note1"], focus:"store" },
+  { show:["q"], focus:"q" },
+  { show:["qemb","e4"], focus:"qemb" },
+  { show:["ret","e5","e6"], focus:"ret" },
+  { show:["rr","e7"], focus:"rr" },
+  { show:["llm","e8"], focus:"llm" },
+  { show:["ans","e9"], focus:"ans" },
+  { show:["dot"], focus:null, cap:{ k:"One question, end to end", t:"Watch a question travel",
+      p:"The question becomes a vector, meets the index, the best chunks are reranked, and the LLM writes from them. Every arrow is a place it can go wrong.",
+      def:"<b>Debug in this order:</b> retrieval first, then reranking, then the prompt.", br:"You tune the prompt for an hour while the right chunk was never retrieved." } },
+  { show:["v1","v2"], focus:null, hot:["ret","rr"], cap:{ k:"Evaluate · retrieval", t:"Did we open the right pages?",
+      p:"Hit@k: did at least one relevant chunk appear in the top k? Recall@k: what fraction of all relevant chunks in the corpus came back? Precision and MRR describe noise and rank.",
+      def:"<b>A golden set of 20 to 50 real questions</b> with the chunk that answers each. Re-run it after every change.", br:"Recall is low: fix chunking, hybrid search, query rewrite. Precision is low: rerank, filter, lower k." } },
+  { show:["v3","v4"], focus:null, hot:["llm","ans"], cap:{ k:"Evaluate · generation", t:"Did we read them well?",
+      p:"Faithfulness: is every claim in the answer supported by the retrieved chunks? Relevancy: does it answer every part of the question?",
+      def:"<b>Check faithfulness</b> by splitting the answer into claims and matching each to a source (Ragas does this with an LLM judge).", br:"Fact in the chunks but not in the answer: generation. Fact nowhere in the chunks: retrieval." } },
+  { show:[], focus:null, cap:{ k:"The rule", t:"Measure retrieval before you blame the model",
+      p:"Some tutorials use Recall@k informally for a yes/no hit measure; this workshop calls it Hit@k. Strict Recall@k is the fraction of all relevant corpus chunks retrieved. One change per run, and say every result the same way: we changed Z, the score went from X to Y, because…",
+      def:"<b>Try it now:</b> Station 3 in the lab lets you tune chunk size, overlap, method and k.", br:"You change two things at once and cannot tell which one helped." } },
+];
+
+const svg = document.getElementById("pipe"), NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+const byId = id => NODES.find(n => n.id === id);
+const wOf = n => n.w || W;
+
+// lanes
+el("rect", { x:14, y:46, width:1272, height:150, rx:14, fill:"rgba(47,107,255,.05)", stroke:"#1F3A78", "stroke-dasharray":"4 6" });
+el("rect", { x:14, y:250, width:1272, height:345, rx:14, fill:"rgba(255,159,64,.035)", stroke:"#3A3460", "stroke-dasharray":"4 6" });
+const l1 = el("text", { x:34, y:74, class:"lane-label", fill:"#7FA6FF" }); l1.textContent = "① INDEXING · OFFLINE · runs once";
+const l2 = el("text", { x:34, y:278, class:"lane-label", fill:"#FF9F40" }); l2.textContent = "② QUERY · ONLINE · runs for every question";
+const note = el("g", { class:"note", id:"note1" });
+[["Re-run when a document changes,", 0], ["or the bot answers from an old version.", 17]].forEach(([t, dy]) => { const x = el("text", { x:900, y:122 + dy }, note); x.textContent = t; });
+
+// edges (drawn before nodes so nodes sit on top)
+const edgeEls = {};
+EDGES.forEach(e => {
+  const A = byId(e.a), B = byId(e.b);
+  let d, lx, ly;
+  if (e.down) {
+    const x = A.x + wOf(A) / 2; d = `M${x},${A.y + Hn} L${x},${B.y - 6}`; lx = x + 10; ly = (A.y + Hn + B.y) / 2 + 4;
+  } else {
+    const y = A.y + Hn / 2; d = `M${A.x + wOf(A)},${y} L${B.x - 6},${y}`; lx = (A.x + wOf(A) + B.x) / 2; ly = y - 10;
+  }
+  const g = el("g", { class:"edge", id:e.id });
+  const p = el("path", { d, "marker-end":"url(#arr)" }, g);
+  if (e.label) { const t = el("text", { x:lx, y:ly, "text-anchor": e.down ? "start" : "middle" }, g); t.textContent = e.label; }
+  edgeEls[e.id] = g; requestAnimationFrame(() => { const L = p.getTotalLength(); g.style.setProperty("--len", L); });
+});
+const defs = el("defs");
+const mk = el("marker", { id:"arr", viewBox:"0 0 10 10", refX:"8", refY:"5", markerWidth:"7", markerHeight:"7", orient:"auto-start-reverse" }, defs);
+el("path", { d:"M0,0 L10,5 L0,10 z", fill:"#7FA6FF" }, mk);
+
+// nodes
+const nodeEls = {};
+NODES.forEach(n => {
+  const g = el("g", { class:"node" + (n.q ? " q" : ""), id:n.id, tabindex:"0", role:"button", "aria-label":`Step ${n.n}: ${n.t}` });
+  el("rect", { class:"box", x:n.x, y:n.y, width:wOf(n), height:Hn, rx:10 }, g);
+  const t = el("text", { class:"t", x:n.x + wOf(n) / 2, y:n.y + 28, "text-anchor":"middle" }, g); t.textContent = n.t;
+  const dd = el("text", { class:"d", x:n.x + wOf(n) / 2, y:n.y + 47, "text-anchor":"middle" }, g); dd.textContent = n.d;
+  const b = el("g", { class:"badge" }, g);
+  el("circle", { cx:n.x, cy:n.y, r:12 }, b);
+  const bt = el("text", { x:n.x, y:n.y + 4, "text-anchor":"middle" }, b); bt.textContent = n.n;
+  g.addEventListener("click", () => jumpTo(STEPS.findIndex(s => s.focus === n.id)));
+  g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); jumpTo(STEPS.findIndex(s => s.focus === n.id)); } });
+  nodeEls[n.id] = g;
+});
+
+// eval badges
+const evalEls = {};
+EVALS.forEach(v => {
+  const N = byId(v.under), w = 196;
+  let x = N.x + wOf(N) / 2 - w / 2, y = N.y + Hn + 20;
+  if (v.side === -1) { x = 880; y = 458; }
+  if (v.below) { x = N.x + wOf(N) / 2 - w / 2; y = N.y + Hn + 16; }
+  if (v.under === "ret") { x = N.x - 30; }
+  if (v.under === "rr") { x = N.x + 4; }
+  const g = el("g", { class:"evalb", id:v.id });
+  el("rect", { x, y, width:w, height:52, rx:9, fill:"#0B183B", stroke:v.c }, g);
+  const c = el("text", { x:x + 12, y:y + 21, class:"k", fill:v.c }, g); c.textContent = `[${v.card}] ${v.k}`;
+  const t = el("text", { x:x + 12, y:y + 39, class:"v" }, g); t.textContent = v.v;
+  evalEls[v.id] = g;
+});
+
+// travelling question dot
+const dot = el("circle", { r:9, fill:"#FF9F40", class:"dot", id:"dot", stroke:"#0B183B", "stroke-width":3, cx:125, cy:332 });
+const path = [["q",1],["qemb",1],["ret",1],["rr",1],["llm",1],["ans",0]].map(([id]) => { const n = byId(id); return [n.x + wOf(n) / 2, n.y + Hn / 2]; });
+let dotAnim = null;
+function runDot() {
+  cancelAnimationFrame(dotAnim);
+  const segs = []; let total = 0;
+  for (let i = 0; i < path.length - 1; i++) { const [x1, y1] = path[i], [x2, y2] = path[i + 1]; const L = Math.hypot(x2 - x1, y2 - y1); segs.push([x1, y1, x2, y2, L]); total += L; }
+  const t0 = performance.now(), dur = 2600;
+  const tick = now => {
+    let f = Math.min(1, (now - t0) / dur), dist = f * total;
+    for (const [x1, y1, x2, y2, L] of segs) { if (dist <= L) { dot.setAttribute("cx", x1 + (x2 - x1) * dist / L); dot.setAttribute("cy", y1 + (y2 - y1) * dist / L); break; } dist -= L; }
+    if (f < 1) dotAnim = requestAnimationFrame(tick);
+  };
+  dotAnim = requestAnimationFrame(tick);
+}
+
+let step = -1, timer = null;
+const ALL = [...Object.keys(nodeEls), ...Object.keys(edgeEls), "note1", ...Object.keys(evalEls), "dot"];
+const elFor = id => nodeEls[id] || edgeEls[id] || evalEls[id] || document.getElementById(id);
+function render() {
+  const shown = new Set();
+  for (let i = 0; i <= step; i++) STEPS[i].show.forEach(id => shown.add(id));
+  const S = STEPS[step] || null, hot = new Set(S && S.hot || []);
+  if (!(S && S.show.includes("dot"))) shown.delete("dot");
+  ALL.forEach(id => {
+    const e = elFor(id); if (!e) return;
+    e.classList.toggle("on", shown.has(id));
+    e.classList.remove("ghost");
+    if (e.classList.contains("node") || e.classList.contains("edge")) { if (!shown.has(id)) e.classList.add("ghost"); }
+    e.classList.toggle("focus", !!S && (S.focus === id || hot.has(id)));
+  });
+  Object.values(edgeEls).forEach(e => e.classList.toggle("hot", !!S && !!S.show && S.show.includes("dot")));
+  if (S && S.show.includes("dot")) runDot();
+  const n = S && S.focus ? byId(S.focus) : null, c = S && S.cap;
+  document.getElementById("capK").textContent = n ? `Step ${n.n} · ${n.k}` : c ? c.k : "Step 0";
+  document.getElementById("capT").textContent = n ? n.t : c ? c.t : "RAG is an open-book exam";
+  document.getElementById("capP").textContent = n ? n.p : c ? c.p : "A model alone answers from memory. RAG finds the right pages first, then answers from them.";
+  document.getElementById("capD").innerHTML = n ? n.def : c ? c.def : "Press play to build it.";
+  document.getElementById("capB").textContent = n ? n.br : c ? c.br : "You skip measuring retrieval.";
+  document.getElementById("progBar").style.width = `${100 * (step + 1) / STEPS.length}%`;
+  document.getElementById("stepN").textContent = `${step + 1} / ${STEPS.length}`;
+}
+function jumpTo(i) { step = Math.max(-1, Math.min(STEPS.length - 1, i)); render(); }
+function stop() { clearInterval(timer); timer = null; document.getElementById("play").textContent = "▶ Play"; }
+function play() {
+  if (timer) return stop();
+  if (step >= STEPS.length - 1) step = -1;
+  document.getElementById("play").textContent = "❚❚ Pause";
+  jumpTo(step + 1);
+  timer = setInterval(() => { if (step >= STEPS.length - 1) return stop(); jumpTo(step + 1); }, 3800);
+}
+document.getElementById("play").onclick = play;
+document.getElementById("next").onclick = () => { stop(); jumpTo(step + 1); };
+document.getElementById("prev").onclick = () => { stop(); jumpTo(step - 1); };
+document.getElementById("reset").onclick = () => { stop(); jumpTo(-1); };
+document.addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("button,.chip")) return;
+  if (e.key === "ArrowRight") { stop(); jumpTo(step + 1); } else if (e.key === "ArrowLeft") { stop(); jumpTo(step - 1); }
+});
+window.__setStep = jumpTo; window.__STEPS = STEPS.length;   // used to export the GIF
+render();
+
+/* ───────────── 02 / RECOMMEND : your stack ───────────── */
+const QUESTIONS = [
+  { id:"docs", l:"Your documents", o:[["text","Clean text or web pages"],["pdf","PDFs with selectable text"],["scan","Scanned PDFs or photos"],["tables","Slides, tables, forms"]] },
+  { id:"lang", l:"Language", o:[["en","English"],["fr","French"],["multi","Arabic, or mixed"]] },
+  { id:"codes", l:"Questions contain codes, names, numbers?", o:[["yes","Yes (NET-503, article 12)"],["no","Mostly plain language"]] },
+  { id:"size", l:"How much text", o:[["s","Under 1,000 pages"],["m","1,000 to 100,000 pages"],["l","More"]] },
+  { id:"budget", l:"Budget", o:[["local","Free, offline or Colab"],["api","Free API tier"],["paid","Paid is fine"]] },
+  { id:"goal", l:"What matters most", o:[["learn","Learning how it works"],["acc","Accuracy"],["speed","Speed"]] },
+];
+const pick = { docs:"pdf", lang:"fr", codes:"yes", size:"s", budget:"api", goal:"learn" };
+
+function recommend(p) {
+  const multi = p.lang !== "en";
+  const out = [];
+  out.push({ s:"1", k:"Parse", ...(
+    p.docs === "text"   ? { h:"Read as plain text", d:"Keep headings and dates as metadata.", w:"Clean input: nothing to extract." } :
+    p.docs === "pdf"    ? { h:"PyMuPDF", d:"Fast text extraction from PDFs, page by page, with page numbers.", w:"Your PDFs already contain text." } :
+    p.docs === "scan"   ? { h:"OCR first: Tesseract, or a vision model", d:"Then read 3 pages by eye. Bad OCR = bad retrieval, silently.", w:"Scans have no text layer." } :
+                          { h:"Docling or Unstructured", d:"Keeps tables, titles and slide structure as separate elements.", w:"A table cut in half loses its meaning." }) });
+  out.push({ s:"2", k:"Chunk", ...(
+    p.docs === "tables" ? { h:"By element: one table or slide per chunk", d:"Add the section title to every chunk.", w:"Structure is already the right unit." } :
+                          { h:"Recursive splitter, ~300 words, 10 to 15% overlap", d:"LangChain RecursiveCharacterTextSplitter, or your own. Then tune on your questions.", w:"Station 3: on our faculty corpus, 70 to 80 words won. Your corpus will differ." }) });
+  out.push({ s:"3", k:"Embed", ...(
+    p.budget === "api" && !(p.goal === "acc" && multi) ? { h:"Gemini embedding API", d:"Free tier, multilingual. Watch the per-project rate limit while indexing.", w:"No GPU, good multilingual quality." } :
+    multi && p.goal === "acc" ? { h:"BAAI/bge-m3", d:"Open, multilingual, long inputs. Runs on Colab's free GPU or slowly on CPU.", w:"Best open option for French and Arabic." } :
+    multi ? { h:"multilingual-e5-small", d:"Open, small, runs on a CPU. Prefix texts with “query:” and “passage:”.", w:"French and Arabic on a laptop." } :
+            { h:"all-MiniLM-L6-v2", d:"384 numbers per chunk, very fast on a CPU. The classic starting point.", w:"English, free, good enough to learn and to ship small." }) });
+  out.push({ s:"4", k:"Store", ...(
+    p.size === "s" ? { h:p.goal === "learn" ? "A NumPy array (or FAISS)" : "FAISS in memory, or Chroma", d:"Thousands of chunks fit in memory. Exact search is instant at this size.", w:"No server to run, nothing to break live." } :
+    p.size === "m" ? { h:"Qdrant or Chroma", d:"Persistent, metadata filters (year, faculty), HNSW index.", w:"Filter out the archive by date." } :
+                     { h:"Qdrant or pgvector on a server", d:"pgvector if you already run Postgres. Tune HNSW m and ef.", w:"Scale, backups, filters." }) });
+  out.push({ s:"7", k:"Retrieve", ...(
+    p.codes === "yes" ? { h:"Hybrid: BM25 + dense, merged with RRF", d:"rank_bm25 for keywords; RRF score = sum of 1 / (60 + rank). Keep the top 20.", w:"Embeddings blur exact codes; BM25 catches them." } :
+                        { h:"Dense top-20", d:"Add BM25 later if recall stays low on your golden set.", w:"Plain-language questions match by meaning." }) });
+  out.push({ s:"8", k:"Rerank", ...(
+    p.goal === "speed" ? { h:"Skip it, keep top 3 to 5", d:"Add it the day precision drops.", w:"Every reranker adds latency per question." } :
+    multi ? { h:"BAAI/bge-reranker-v2-m3", d:"Multilingual cross-encoder: rerank 20, keep 3 to 5.", w:"Fixes “found but ranked 7th”." } :
+            { h:"cross-encoder/ms-marco-MiniLM-L-6-v2", d:"Small and fast: rerank 20, keep 3 to 5.", w:"Fixes “found but ranked 7th”." }) });
+  out.push({ s:"9", k:"Generate", ...(
+    p.budget === "local" ? { h:"A small open model with Ollama", d:"Runs on your laptop, no key, no quota. Slower and weaker, fine for learning.", w:"Works with no internet and no quota." } :
+    p.budget === "api"   ? { h:"Gemini Flash (free tier), Groq as backup", d:"One key per team, each from its own project. Temperature 0, cite [S1].", w:"Free, fast, and a fallback if one provider says 429." } :
+                           { h:"The strongest model you can afford", d:"Still temperature 0, still cite sources, still “not found” when it is not there.", w:"A bigger model reads better. It still can't use a chunk it was never given." }) });
+  out.push({ s:"✓", k:"Evaluate", ...(
+    p.goal === "learn" ? { h:"By hand first, then Ragas", d:"Compute Recall@3 and MRR yourself on 10 questions (Station 2), then automate.", w:"You trust a metric you have computed once." } :
+                         { h:"Golden set + Recall@k / MRR, then Ragas", d:"20 to 50 real questions with the chunk that answers each. Ragas for faithfulness.", w:"One change per run, and you can prove it helped." }) });
+  return out;
+}
+const qsEl = document.getElementById("qs");
+QUESTIONS.forEach(q => {
+  const box = document.createElement("div"); box.className = "q";
+  box.innerHTML = `<div class="l">${q.l}</div><div class="chips" role="group" aria-label="${q.l}"></div>`;
+  q.o.forEach(([v, label]) => {
+    const b = document.createElement("button"); b.className = "chip"; b.textContent = label; b.dataset.q = q.id; b.dataset.v = v;
+    b.onclick = () => { pick[q.id] = v; renderRec(q.id); };
+    box.querySelector(".chips").appendChild(b);
+  });
+  qsEl.appendChild(box);
+});
+let last = null;
+function renderRec(changed) {
+  qsEl.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", String(pick[b.dataset.q] === b.dataset.v)));
+  const rec = recommend(pick);
+  document.getElementById("stack").innerHTML = rec.map((r, i) => `<div class="tool" data-i="${i}"><div class="s"><b>${r.s}</b> · ${r.k}</div><h3>${r.h}</h3><p>${r.d}</p><p class="why">Why: ${r.w}</p></div>`).join("");
+  if (last) rec.forEach((r, i) => { if (last[i].h !== r.h) { const t = document.querySelector(`.tool[data-i="${i}"]`); t.classList.add("flash"); setTimeout(() => t.classList.remove("flash"), 900); } });
+  last = rec;
+  const cost = pick.budget === "paid" ? "pay-as-you-go" : "free";
+  document.getElementById("summary").innerHTML = `<b>${rec[3].h}</b> to store, <b>${rec[4].h.split(":")[0]}</b> to retrieve, <b>${rec[6].h.split(",")[0]}</b> to answer. Cost: <b>${cost}</b>. Start simple, measure, then add one piece at a time.`;
+}
+renderRec();
+
+if (new URLSearchParams(location.search).has("gif")) document.body.classList.add("gif");
+</script>
+</body>
+</html>

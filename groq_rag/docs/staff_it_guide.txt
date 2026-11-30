@@ -1,0 +1,18 @@
+IT SERVICES - GUIDE FOR TEACHING AND ADMINISTRATIVE STAFF
+This guide is for faculty staff. Students should read the student IT guide.
+
+Staff accounts
+Staff accounts use the format initial.lastname and include access to the staff intranet, the grading system and the exam room booking tool.
+
+Wifi for staff
+Staff connect to the FDS-Staff network. Each staff member can connect up to five devices.
+
+Error messages specific to staff accounts
+AUTH-402: account locked after five failed login attempts. Contact the helpdesk to unlock it.
+GRD-110: grading period closed. Grades can no longer be edited; ask the head of department for an exception.
+
+Teaching tools
+Staff can request a course space on the learning platform and a shared folder for each module. Requests are made at least two weeks before the start of the semester.
+
+Hardware loans
+Laptops and projectors can be borrowed from the IT office for teaching activities, for up to five working days.

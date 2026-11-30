@@ -1,0 +1,129 @@
+{
+ "dev": [
+  {
+   "id": "Q01",
+   "question": "What is the minimum length of the fourth-year internship?",
+   "evidence": [
+    "a minimum of six weeks"
+   ],
+   "answer": "Six weeks"
+  },
+  {
+   "id": "Q02",
+   "question": "What does error AUTH-401 mean?",
+   "evidence": [
+    "AUTH-401: your password has expired"
+   ],
+   "answer": "The password has expired; reset it on the self-service portal"
+  },
+  {
+   "id": "Q03",
+   "question": "Can I do my final-year project alone?",
+   "evidence": [
+    "carried out in pairs",
+    "normally done in pairs"
+   ],
+   "answer": "Normally no, it is done in pairs unless the department grants an exception"
+  },
+  {
+   "id": "Q04",
+   "question": "How many books can I take home at once?",
+   "evidence": [
+    "up to five books"
+   ],
+   "answer": "Up to five books, for 14 days"
+  },
+  {
+   "id": "Q05",
+   "question": "My tablet won't connect to the campus internet even though my laptop and phone work. Why?",
+   "evidence": [
+    "NET-503: device limit reached",
+    "at most three devices"
+   ],
+   "answer": "Device limit of three reached (NET-503)"
+  },
+  {
+   "id": "Q06",
+   "question": "What happens if I skip too many practical sessions?",
+   "evidence": [
+    "barred from the final exam"
+   ],
+   "answer": "More than three unjustified absences bars you from the module's final exam"
+  },
+  {
+   "id": "Q07",
+   "question": "When is the retake session?",
+   "evidence": [
+    "retake session takes place in July",
+    "Retake exams are held from 5 to 16 July"
+   ],
+   "answer": "In July"
+  },
+  {
+   "id": "Q08",
+   "question": "How can I get access to the GPU cluster for my deep learning project?",
+   "evidence": [
+    "form IT-7"
+   ],
+   "answer": "Form IT-7 signed by the project supervisor"
+  },
+  {
+   "id": "Q09",
+   "question": "What language level do I need to study abroad for a semester?",
+   "evidence": [
+    "language level B2"
+   ],
+   "answer": "Certified B2 in the host university's language"
+  },
+  {
+   "id": "Q10",
+   "question": "When do I have to pay my tuition?",
+   "evidence": [
+    "15 September, 15 January and 15 April"
+   ],
+   "answer": "Three installments: 15 September, 15 January, 15 April"
+  },
+  {
+   "id": "Q11",
+   "question": "What do I need to start a new student club?",
+   "evidence": [
+    "at least ten members"
+   ],
+   "answer": "Ten members, a faculty advisor and a charter, before the end of October"
+  },
+  {
+   "id": "Q12",
+   "question": "Am I allowed to use ChatGPT to help write my report?",
+   "evidence": [
+    "AI use statement"
+   ],
+   "answer": "Yes, if declared in an AI use statement annex"
+  },
+  {
+   "id": "Q13",
+   "question": "How much is the fine if I return a library book late?",
+   "evidence": [
+    "0.5 TND per day"
+   ],
+   "answer": "0.5 TND per day per book"
+  },
+  {
+   "id": "Q14",
+   "question": "How long is HackFDS and how big can teams be?",
+   "evidence": [
+    "24-hour hackathon",
+    "teams of three to five"
+   ],
+   "answer": "24 hours, teams of three to five"
+  },
+  {
+   "id": "Q15",
+   "question": "Who gets priority for a room in the student residence?",
+   "evidence": [
+    "more than 50 km"
+   ],
+   "answer": "First-year students and students whose family lives more than 50 km away"
+  }
+ ],
+ "out_of_corpus": "What is the official color of the faculty?"
+}
